@@ -77,6 +77,11 @@
         <span class="kpi-card__label">Atrasados</span>
         <span class="kpi-card__value" id="kpi-atrasados">—</span>
       </div>
+      <div class="kpi-card kpi-card--severity-critical" data-kpi="conflictos"
+           title="Solapes de implementación del mismo responsable (doble asignación). El click muestra u oculta la lista de conflictos del grupo activo.">
+        <span class="kpi-card__label">Conflictos</span>
+        <span class="kpi-card__value" id="kpi-conflictos">—</span>
+      </div>
     </section>
 
     <!-- TIMELINE LEGEND — three wrap-as-a-unit groups: Pool | Estados | Señales -->
@@ -120,6 +125,21 @@
           <span><strong>Conflicto</strong> — Mismo responsable, horarios solapados</span>
         </span>
       </span>
+    </section>
+
+    <!-- CONFLICT LIST (feature conflict-visibility): one row per
+         Implementación-vs-Implementación overlap of the active group. Tapping a
+         row recenters the 4h viewport on the overlap and flashes both bars.
+         Filled by dashboard.js; hidden while the group has no pairs. -->
+    <section class="conflicts-section" id="conflicts-section" hidden>
+      <header class="conflicts-section__header">
+        <span class="conflicts-section__title">
+          <span class="conflicts-section__warn" aria-hidden="true">⚠</span>
+          Conflictos del grupo — mismo recurso, solape de implementación
+        </span>
+        <span class="conflicts-section__count" id="conflicts-count">0</span>
+      </header>
+      <ul class="conflicts-list" id="conflicts-list"></ul>
     </section>
 
     <!-- TIMELINE — 60-65 % height, ADR-002 layered grid -->

@@ -21,10 +21,10 @@ Quote-verbatim user language; the rest is derived acceptance from this same chat
 
 ## Tasks
 
-- T1 (S2,S4,S5,S9) route: inline — expose conflict pairs once per contract (full geometry), keep triangle behavior, add `.timeline__bar--conflict` outline marking both bars. Commit: deliver-1 (part A).
-- T2 (S6,S8,S9) route: inline — `Timeline.conflictsFor` + drawer lines. Commit: deliver-1 (same commit as T1? NO — same work unit: marking + drawer one commit).
-- T3 (S7,S9) route: inline — KPI card count + conflict list section + focus/flash from list. Commit: deliver-2.
-- T4 route: inline — docs: `web/components/timeline/timeline.md` updated for the new affordances (component doc). Folded into deliver commits.
+- T1 (S2,S4,S5,S9) route: inline — expose conflict pairs once per contract (full geometry), keep triangle behavior, add `.timeline__bar--conflict` outline marking both bars. ✅ commit: db9766d (probe test covering marking, API, triangle count).
+- T2 (S6,S8,S9) route: inline — `Timeline.conflictsFor` + drawer lines. ✅ commit: db9766d (source test for the drawer call + `Solapa con`).
+- T3 (S7) route: inline — KPI card count + conflict list section + focus/flash from list. Commit: deliver-2. PENDING.
+- T4 route: inline — docs: `web/components/timeline/timeline.md` updated for the new affordances. PENDING (folded into deliver-2).
 
 ## Log
 

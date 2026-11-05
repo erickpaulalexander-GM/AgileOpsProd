@@ -128,3 +128,90 @@ def test_drawer_uses_conflicts_for_api():
     js = _read("web/dashboard.js")
     assert "Timeline.conflictsFor" in js
     assert "Solapa con" in js
+
+
+PROBE_LIST = r"""
+const fs = require('fs'), vm = require('vm');
+const code = fs.readFileSync(process.argv[2], 'utf8');
+const V = {'--timeline-row-height':'32px','--timeline-gap':'2px','--timeline-header-height':'28px','--timeline-label-width':'220px'};
+function E(){
+  return {innerHTML:'',textContent:'',scrollLeft:0,scrollTop:0,dataset:{},
+    appendChild(){},addEventListener(){},querySelector(){return null;},
+    querySelectorAll(){return {forEach(){}};},classList:{add(){},remove(){}},
+    get firstChild(){return null;}};
+}
+const els = {};
+const doc = {
+  createElement(){ const e=E(); Object.defineProperty(e,'textContent',{
+    set(v){ this._v=String(v); this.innerHTML=this._v.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); },
+    get(){ return this._v||''; }}); return e; },
+  getElementById(id){ return els[id]||(els[id]=E()); },
+  querySelectorAll(){ return {forEach(){}}; },
+  addEventListener(){}, documentElement:E(), head:E(), readyState:'complete'
+};
+const sb = {console, Math, JSON, Date, parseInt, isNaN, String, Object, Array, RegExp};
+sb.window=sb; sb.document=doc;
+sb.getComputedStyle=()=>({getPropertyValue:n=>V[n]||''});
+vm.createContext(sb); vm.runInContext(code, sb);
+const T = sb.window.Timeline;
+const bar=(tk,st,du)=>({ticket:tk,name:tk,type:'implementacion',status:'coordinado',start:st,duration:du,responsable:'Ana'});
+// windowStart 04:00, updatedAt 04:30 -> viewOffset 30 (04:30..08:30); window 04:00..12:00
+const c={meta:{updatedAt:'2026-11-05T04:30:00',windowStart:'04:00',windowEnd:'12:00',poolOrder:['P']},
+  timeline:[{pool:'P',bars:[
+    bar('E1',0,60), bar('A1',30,90), bar('A2',60,60),   // visible overlap pair x2
+    bar('B1',300,120), bar('B2',360,60)                // overlap 360-420, OFF view
+  ]}]};
+T.init(doc.getElementById('timeline'), c, null);
+let out;
+try {
+  const before = T.viewWindow().offsetMin;
+  const focused = T.focusConflict(2);        // the off-viewport pair (mid 390)
+  const after = T.viewWindow().offsetMin;
+  const triangles = (els['timeline-indicators'].innerHTML.match(/timeline__conflict/g)||[]).length;
+  T.focusConflict(0);                        // clamp: mid 45 -> back to 0
+  const clamped = T.viewWindow().offsetMin;
+  out = JSON.stringify({
+    list:T.conflictList(),
+    focusedIdx:focused, before:before, after:after, trianglesAfterFocus:triangles,
+    clamped:clamped, invalidIsTolerant:(T.focusConflict(99) === null || T.focusConflict(99) === undefined),
+  });
+} catch(e){ out = JSON.stringify({error:String(e && e.message || e)}); }
+console.log(out);
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_conflict_list_and_focus(tmp_path):
+    """S7: the list names the pair (responsable, both tickets, overlap clocks);
+    focusConflict re-anchors the 4h viewport on a pair outside the current
+    view, clamps inside the 8h window, and tolerates bad indices."""
+    d = _run_probe(PROBE_LIST, "web/components/timeline/timeline.js")
+    assert "error" not in d, d.get("error")
+    list_ = d["list"]
+    assert [(p["ticketA"], p["ticketB"]) for p in list_] == [
+        ("E1", "A1"), ("A1", "A2"), ("B1", "B2")]
+    assert all(p["responsable"] == "Ana" for p in list_)
+    off_pair = list_[2]
+    assert (off_pair["idxA"], off_pair["idxB"]) == (3, 4)
+    assert (off_pair["start"], off_pair["end"]) == ("10:00", "11:00")
+    # recenter: mid of the off-view pair (390) - half view (120) clamped to
+    # window end (12:00 -> 480-240 = 240 max offset)
+    assert d["focusedIdx"] == {"idxA": 3, "idxB": 4}
+    assert d["after"] == 240
+    assert d["trianglesAfterFocus"] == 1
+    assert d["clamped"] == 0
+    assert d["invalidIsTolerant"] is True
+
+
+def test_conflicts_section_and_kpi_card_wiring():
+    """S7: template ships the conflicts section + its KPI card; dashboard.js
+    fills the list from Timeline.conflictList, refocuses through focusConflict
+    and flashes the pair bars — it must not re-derive overlap math."""
+    tpl = _read("web/dashboard_template.html")
+    assert 'id="conflicts-section"' in tpl
+    assert 'id="conflicts-list"' in tpl
+    assert 'data-kpi="conflictos"' in tpl
+    js = _read("web/dashboard.js")
+    assert "Timeline.conflictList" in js
+    assert "Timeline.focusConflict" in js
+    assert 'id="kpi-conflictos"' in tpl or "kpi-conflictos" in js

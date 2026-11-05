@@ -445,6 +445,90 @@ body {
   margin-right: 4px;
 }
 
+/* ----------------------------------------------  conflicts section  */
+/* Feature conflict-visibility: one tap/click row per overlapping pair. Same
+   card language as the legend and the timeline section; the conflict colour
+   ties it to the timeline triangles. */
+.conflicts-section {
+  background: var(--bg-surface);
+  border: 1px solid var(--color-conflict);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 8px;
+}
+
+.conflicts-section[hidden] { display: none; }
+
+.conflicts-section__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.conflicts-section__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.conflicts-section__warn { color: var(--color-conflict); }
+
+.conflicts-section__count {
+  flex: 0 0 auto;
+  padding: 2px 10px;
+  border: 1px solid var(--color-conflict);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-conflict);
+}
+
+.conflicts-list {
+  list-style: none;
+  margin: 0;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.conflicts-list__button {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-surface);
+  color: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.conflicts-list__button:hover {
+  background: color-mix(in srgb, var(--color-conflict) 10%, var(--bg-surface));
+  border-color: var(--color-conflict);
+}
+
+.conflicts-list__strong,
+.conflicts-list__button strong { font-weight: 600; }
+
+.conflicts-list__pair { color: var(--text-primary); }
+
+.conflicts-list__hours {
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ----------------------------------------------  kpi cards  */
 /* Legend: centered rows; groups (Pool | Estados | Señales) wrap as whole
    units. The container column gap (26px) is wider than the inner group gap

@@ -46,8 +46,13 @@ Reglas de geometría:
   el badge del dashboard usa ese número (no el del contrato de 8 h) y el estado
   vacío se decide con él.
 
-Los conflictos (ADR-004) se miden sobre el rango visible: un solapamiento que
-queda fuera del viewport no es un conflicto en pantalla.
+Los conflictos se calculan **una vez por contrato sobre la geometría completa**
+(`_computeConflictPairs`): dos pases de tipo `implementacion` del mismo
+responsable que se solapan forman UN par, aunque el solape quede fuera del
+viewport de 4 h. Ambas barras del par llevan el contorno naranja pasivo
+(`.timeline__bar--conflict`) desde el primer render; el triángulo, en cambio,
+solo marca la parte del solape que está dibujada (un conflicto totalmente fuera
+del viewport no dibuja triángulo). Los derivados nunca forman parte de un par.
 
 ## API pública
 
@@ -61,6 +66,9 @@ queda fuera del viewport no es un conflicto en pantalla.
 | `viewWindow()` | `{ startMin, endMin, offsetMin, minutes }` del viewport de 4 h |
 | `clockLabel(min)` | `min` de día → `"04:30"` |
 | `visibleBarCount()` | barras dibujadas en el último render |
+| `conflictsFor(bar)` | (drawer) partners de una barra con el solape como `"HH:MM"`; match por `ticket+type+start` |
+| `conflictList()` | (lista de conflictos) un registro por par con ambos tickets, responsable, horas y `idxA/idxB` |
+| `focusConflict(i)` | recentra el viewport en el solape del par `i`, re-renderiza y devuelve `{ idxA, idxB }` para flashear ambas barras; índice inválido → `null` |
 
 ## Filas (carriles)
 

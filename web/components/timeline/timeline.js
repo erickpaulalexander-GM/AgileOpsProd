@@ -353,6 +353,56 @@ window.Timeline = (function () {
     });
   }
 
+  /** Conflict-list API: one row per pair, in contract order (sorted by the
+   *  first bar's position). `i` is the same index focusConflict takes, so the
+   *  dashboard never re-derives overlap math (feature conflict-visibility). */
+  function _conflictList() {
+    return _conflictPairs.map(function (p, i) {
+      var a = _allBars[p.a];
+      var b = _allBars[p.b];
+      return {
+        i: i,
+        idxA: p.a,
+        idxB: p.b,
+        responsable: a.responsable,
+        ticketA: a.ticket,
+        ticketB: b.ticket,
+        start: _offClock(p.start),
+        end: _offClock(p.end),
+      };
+    });
+  }
+
+  function _windowClockMin(hhmm) {
+    var parts = String(hhmm || '').split(':');
+    if (parts.length !== 2) return null;
+    var v = parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+    return isNaN(v) ? null : v;
+  }
+
+  function _windowMinutes() {
+    var meta = (_contract && _contract.meta) || {};
+    var ws = _windowClockMin(meta.windowStart);
+    var we = _windowClockMin(meta.windowEnd);
+    if (ws === null || we === null) return VIEW_MINUTES;
+    var m = we - ws;
+    return m > 0 ? m : m + 1440;
+  }
+
+  /** Re-anchor the 4h viewport on a pair's overlap (centered), then re-render.
+   *  Returns the pair's bar indexes so the caller can flash both bars; an
+   *  out-of-range index is tolerated (returns null, no render). */
+  function _focusConflict(i) {
+    var p = _conflictPairs[i];
+    if (!p) return null;
+    var mid = (p.start + p.end) / 2;
+    var maxOff = Math.max(0, _windowMinutes() - VIEW_MINUTES);
+    _viewOffsetMin = Math.min(Math.max(Math.round(mid - VIEW_MINUTES / 2), 0), maxOff);
+    if (_container && _container.style) _container.scrollLeft = 0;
+    render();
+    return { idxA: p.a, idxB: p.b };
+  }
+
   /* =========================================================
       BUILD flat bar index (for lookup)
       ========================================================= */
@@ -921,6 +971,11 @@ window.Timeline = (function () {
     // Drawer API (feature conflict-visibility): the partners of a bar with the
     // overlap window as clock labels. The drawer must not re-derive overlaps.
     conflictsFor: _conflictsFor,
+    // Conflict list + focus (feature conflict-visibility): one row per pair;
+    // focusConflict re-anchors the 4h viewport on the overlap and returns the
+    // pair's bar indexes for the caller to flash.
+    conflictList: _conflictList,
+    focusConflict: _focusConflict,
     // Bars the last render actually drew. The contract window is 8h wide and
     // the component only draws 4h, so the contract bar count would overstate
     // what is on screen.
