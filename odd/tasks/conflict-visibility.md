@@ -23,11 +23,21 @@ Quote-verbatim user language; the rest is derived acceptance from this same chat
 
 - T1 (S2,S4,S5,S9) route: inline — expose conflict pairs once per contract (full geometry), keep triangle behavior, add `.timeline__bar--conflict` outline marking both bars. ✅ commit: db9766d (probe test covering marking, API, triangle count).
 - T2 (S6,S8,S9) route: inline — `Timeline.conflictsFor` + drawer lines. ✅ commit: db9766d (source test for the drawer call + `Solapa con`).
-- T3 (S7) route: inline — KPI card count + conflict list section + focus/flash from list. Commit: deliver-2. PENDING.
-- T4 route: inline — docs: `web/components/timeline/timeline.md` updated for the new affordances. PENDING (folded into deliver-2).
+- T3 (S7) route: inline — KPI card count + conflict list section + focus/flash from list. ✅ commit: 3878ce7 (probe: conflictList ordering/fields, focus recenter 240, clamp, invalid index tolerant; wiring test for template+dashboard).
+- T4 route: inline — docs: `web/components/timeline/timeline.md` updated. ✅ commit: 3878ce7 (semantics + new APIs).
+
+## Verification
+
+- `python -m pytest tests/ -q` → 225 passed (66 with conflict-visibility probes; Node v24.19.0).
+- `python run.py` regenerated `workspace/output/dashboard.html` with the new wiring inline (visual smoke by user's trial run pending).
+- Record the route per task: all inline (Write trigger (a/b) never fired: disjoint small units, parent context nominal).
 
 ## Log
 
 - L1 (2026-11-05, user, verbatim): "evalua otras alternativas para el tema de los conflictos, la q permita una mejor visivilidad y entendimiento" → evaluated 5 alternatives (A border, B tooltip, C badge, D list, E interactive triangle) with tradeoffs.
 - L2 (2026-11-05, user, verbatim): "en horario de oficina se usa en desktop pero en las madrugadas lo consultamos desde el celular" → tosses hover/tooltip-only options; combo chosen: list (D)+drawer (B)+passive border (A). Staged: deliver-1 = A+B, deliver-2 = D. User: "ok, probemos si no hacemos rollback".
 - L3 (2026-11-05 analysis): Root semantics of today's confusion — triangle is per-PAIR placed at the visible-overlap midpoint, row-centered; `_hasConflict` only boosts z-index (`timeline.css:387`). Verified against `workspace/output/dashboard_data.json` (2026-11-05 10:40 run): OCD-245579 impl 10:30–12:00 × MVPLEGBCP-253149 impl 11:00–12:00 (Ruben, ORO vs PROD pools double-booked); 253149's derivado pass 10:00–11:00 excluded from conflicts.
+- L4 (2026-11-05): RED phase exposed a latent bug — the conflict class was computed after the bars HTML, so `.timeline__bar--conflict` never appeared on first paint; fixed by sourcing flags from the contract-time pair index.
+- L5 (2026-11-05): Probe fixture bug caught by its own assertion: initial B1/B2 bars were back-to-back (overlap empty); assertions must be derived from the geometry, not from intent.
+- L6 (2026-11-05): focusConflict clamp derived: offset = clamp(midpair − 120, 0, windowMinutes − 240). With window 10:00–18:00 the off-view pair recentres to 13:30; triangles re-render under the active viewport only.
+- L7 (2026-11-05, delivery): both work-unit commits kept independent (db9766d marking+drawer; 3878ce7 list+focus) so a rollback only needs `git revert 3878ce7` (list) or both (full feature). KPI card value and count live on `kpi-conflictos` / `conflicts-count`.
