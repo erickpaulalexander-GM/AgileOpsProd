@@ -6,8 +6,7 @@
     1. __header       — hour labels aligned to the clock
     2. __grid         — 30-min column lines
     3. __bars         — operation bars in ONE flat global list
-    4. __indicators   — conflict triangles
-    5. __selection    — KPI-driven highlight overlay
+    4. __selection    — KPI-driven highlight overlay
 
   Owner: TIMELINE_SPEC.md
   Viewport: 4h = 8 half-hour cells. The contract window stays 8h wide and the
@@ -21,7 +20,9 @@
   Phase 2 changes:
     - Removed "now" line (static snapshot, not live tracking)
     - Added __bar--dimmed for KPI filtering
-    - Added __bar--conflict for z-index boost on conflicting bars
+    - Added __bar--conflict: passive outline on both bars of a conflict pair
+      (feature conflict-visibility; the old triangle indicator was removed with
+      that feature — no __indicators layer anymore)
     - Overlap stacking handled by JS (timeline.js)
 
  Global view:
@@ -43,7 +44,6 @@
 /* =============================================  layer base  */
 .timeline__header,
 .timeline__grid,
-.timeline__indicators,
 .timeline__selection {
   position: absolute;
   top: 0;
@@ -55,7 +55,6 @@
 .timeline__header     { z-index: 1; }
 .timeline__grid       { z-index: 2; }
 .timeline__bars       { z-index: 3; }
-.timeline__indicators { z-index: 4; }
 .timeline__selection  { z-index: 5; }
 
 /* =============================================  header  */
@@ -391,35 +390,6 @@
   z-index: 2;
   outline: 2px solid var(--color-conflict);
   outline-offset: -1px;
-}
-
-/* =============================================  indicators  */
-.timeline__indicators {
-  /* triangles carry an explicit top (row-aligned) — no padding needed */
-  padding-top: 0;
-  min-width: calc(var(--timeline-label-width) + var(--timeline-grid-30min) * 8);
-  pointer-events: none;
-}
-
-/* Conflict triangle — orange, points down */
-.timeline__conflict {
-  position: absolute;
-  width: 0;
-  height: 0;
-  border-left: 8px solid transparent;
-  border-right: 8px solid transparent;
-  border-top: 10px solid var(--color-conflict);
-  z-index: 5;
-  pointer-events: auto;
-  cursor: help;
-}
-
-.timeline__conflict::after {
-  content: '⚠';
-  position: absolute;
-  top: -14px;
-  left: -6px;
-  font-size: 12px;
 }
 
 /* =============================================  selection  */

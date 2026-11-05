@@ -638,10 +638,13 @@ body {
   border: 1px solid var(--border-color);
 }
 
-.timeline-legend__conflict {
-  color: var(--color-conflict);
-  font-size: 13px;
-  line-height: 1;
+/* Conflict swatch (feature conflict-visibility): mirrors the bar marking —
+   a swatch carrying the same outline the pair bars get on the timeline. */
+.timeline-legend__swatch--conflict {
+  background: var(--tl-coordinado-bg);
+  border: 1px solid var(--tl-coordinado-border);
+  outline: 2px solid var(--color-conflict);
+  outline-offset: 1px;
 }
 
 .timeline-legend__swatch--free {

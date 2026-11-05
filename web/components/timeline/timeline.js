@@ -447,7 +447,9 @@ window.Timeline = (function () {
     _renderHeader();
     _renderGrid();
     _renderBars();
-    _renderConflicts();
+    // Layer 4 (conflict triangle indicator) was removed with the conflict
+    // feature: the passive outline, the conflict list and the drawer carry the
+    // pair, the old triangle only collided with the ticket chip.
   }
 
   /* =========================================================
@@ -755,58 +757,8 @@ window.Timeline = (function () {
   }
 
   /* =========================================================
-     LAYER 4: INDICATORS (conflict triangles, row-aligned)
-     ========================================================= */
-  function _renderConflicts() {
-    var el = document.getElementById('timeline-indicators');
-    if (!el) return;
-
-    var off = _viewOffsetMin;
-    var html = '';
-
-    // Same lane list as _renderBars — one list, two consumers. Pairs come from
-    // the full-geometry computation; each row draws only the pairs whose bars
-    // are both visible and whose overlap has a drawn part left (so a conflict
-    // fully outside the 4h viewport never draws a triangle, but its bars keep
-    // their marking).
-    _groupLanes(_allBars).forEach(function (group) {
-      var bars = _clipToView(group.bars, off);
-      if (bars.length === 0) return;
-
-      var metrics = _rowMetrics[_laneKey(group.responsable)]
-        || { top: 0, height: 44 };
-      var top = metrics.top + (metrics.height / 2) - 5;
-
-      var visible = {};
-      bars.forEach(function (b) { visible[b._idx] = b; });
-
-      _conflictPairs.forEach(function (p) {
-        var x = visible[p.a];
-        var y = visible[p.b];
-        if (!x || !y) return;
-
-        // Overlap actually drawn in the viewport: the triangle row is aligned
-        // to the row's vertical center, so it points the lane, not a ticket.
-        var start = Math.max(x._visStart, y._visStart);
-        var end = Math.min(x._visEnd, y._visEnd);
-        if (start >= end) return;
-
-        var midMin = (start + end) / 2;
-        var left = _labelWidth() + _minutesToPx(midMin);
-
-        html += '<div class="timeline__conflict"'
-          + ' style="left:' + (left - 8) + 'px;top:' + top + 'px"'
-          + ' title="Conflicto: Implementación vs Implementación"'
-          + '></div>';
-      });
-    });
-
-    el.innerHTML = html;
-  }
-
-  /* =========================================================
-     KPI FILTER
-     ========================================================= */
+      KPI FILTER
+      ========================================================= */
   function filterByStatus(status) {
     _activeFilter = (_activeFilter === status) ? null : status;
     render();
@@ -823,10 +775,8 @@ window.Timeline = (function () {
   }
 
   /* =========================================================
-      HELPERS — conflict detection moved to _computeConflictPairs
-      (full geometry, computed once per contract)
+      LANES — interval partitioning
       ========================================================= */
-
   function _groupOverlaps(bars) {
     if (!bars || bars.length === 0) return [];
     var sorted = bars.map(function (b, i) { return { idx: i, bar: b }; })

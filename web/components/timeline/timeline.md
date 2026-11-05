@@ -49,10 +49,13 @@ Reglas de geometría:
 Los conflictos se calculan **una vez por contrato sobre la geometría completa**
 (`_computeConflictPairs`): dos pases de tipo `implementacion` del mismo
 responsable que se solapan forman UN par, aunque el solape quede fuera del
-viewport de 4 h. Ambas barras del par llevan el contorno naranja pasivo
-(`.timeline__bar--conflict`) desde el primer render; el triángulo, en cambio,
-solo marca la parte del solape que está dibujada (un conflicto totalmente fuera
-del viewport no dibuja triángulo). Los derivados nunca forman parte de un par.
+viewport de 4 h. La señal es pasiva y triplemente redundante por diseño (feature
+conflict-visibility): ambas barras del par llevan contorno naranja
+(`.timeline__bar--conflict`, visible desde el primer render), la sección
+"Conflictos" del dashboard nombra cada par con horas, y el drawer lista los
+partners al tocar la barra. El antiguo indicador triangular fue retirado: se
+dibujaba sobre el ticket y no aportaba información que la lista no dê. Los
+derivados nunca forman parte de un par.
 
 ## API pública
 

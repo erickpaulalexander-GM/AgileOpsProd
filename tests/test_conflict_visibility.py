@@ -59,7 +59,6 @@ const c={meta:{updatedAt:'2026-11-05T04:30:00',windowStart:'04:00',windowEnd:'12
   ]}]};
 T.init(doc.getElementById('timeline'), c, null);
 const b=els['timeline-bars'].innerHTML;
-const ind=els['timeline-indicators'].innerHTML;
 const clsOf=(tk)=>{
   const m=new RegExp('class="timeline__bar[^"]*" style="[^"]*" data-ticket="'+tk+'"').exec(b);
   return m ? m[0] : 'ABSENT';
@@ -73,7 +72,7 @@ let out;
 try {
   out = JSON.stringify({
     E1:flagged('E1'), A1:flagged('A1'), A2:flagged('A2'), DR:flagged('DR'), C1:flagged('C1'),
-    triangles:(ind.match(/timeline__conflict/g)||[]).length,
+    indicators:(els['timeline-indicators']||{innerHTML:''}).innerHTML,
     conflictsA1:conflictsFor('A1',30,90),
     conflictsA2:conflictsFor('A2',60,60),
     conflictsB1:conflictsFor('B1',300,120),
@@ -111,8 +110,10 @@ def test_conflict_marking_and_api(tmp_path):
         {"ticket": "A2", "start": "05:00", "end": "06:00"},
     ]
     assert d["conflictsA2"] == [{"ticket": "A1", "start": "05:00", "end": "06:00"}]
-    # triangle placement unchanged: one per pair whose overlap is inside the viewport
-    assert d["triangles"] == 2
+    # the last conflict triangle is gone (feature conflict-visibility): passive
+    # outlines + the list + the drawer name the pair, the triangle only collided
+    # with the ticket chip
+    assert d["indicators"] == ""
 
 
 def test_conflict_outline_css():
@@ -167,12 +168,12 @@ try {
   const before = T.viewWindow().offsetMin;
   const focused = T.focusConflict(2);        // the off-viewport pair (mid 390)
   const after = T.viewWindow().offsetMin;
-  const triangles = (els['timeline-indicators'].innerHTML.match(/timeline__conflict/g)||[]).length;
+  const indicatorsAfterFocus = doc.getElementById('timeline-indicators').innerHTML;
   T.focusConflict(0);                        // clamp: mid 45 -> back to 0
   const clamped = T.viewWindow().offsetMin;
   out = JSON.stringify({
     list:T.conflictList(),
-    focusedIdx:focused, before:before, after:after, trianglesAfterFocus:triangles,
+    focusedIdx:focused, before:before, after:after, indicatorsAfterFocus:indicatorsAfterFocus,
     clamped:clamped, invalidIsTolerant:(T.focusConflict(99) === null || T.focusConflict(99) === undefined),
   });
 } catch(e){ out = JSON.stringify({error:String(e && e.message || e)}); }
@@ -198,7 +199,7 @@ def test_conflict_list_and_focus(tmp_path):
     # window end (12:00 -> 480-240 = 240 max offset)
     assert d["focusedIdx"] == {"idxA": 3, "idxB": 4}
     assert d["after"] == 240
-    assert d["trianglesAfterFocus"] == 1
+    assert d["indicatorsAfterFocus"] == ""
     assert d["clamped"] == 0
     assert d["invalidIsTolerant"] is True
 
@@ -215,3 +216,18 @@ def test_conflicts_section_and_kpi_card_wiring():
     assert "Timeline.conflictList" in js
     assert "Timeline.focusConflict" in js
     assert 'id="kpi-conflictos"' in tpl or "kpi-conflictos" in js
+
+
+def test_triangle_removed_and_legend_updated():
+    """The triangle indicator is removed; the legend now explains the passive
+    outline instead of the orange triangle."""
+    tpl = _read("web/dashboard_template.html")
+    css = _read("web/components/timeline/timeline.css")
+    js = _read("web/components/timeline/timeline.js")
+    assert "timeline__conflict" not in css and "timeline__indicators" not in css
+    assert "_renderConflicts" not in js and "timeline-indicators" not in js
+    assert 'id="timeline-indicators"' not in tpl
+    # legend: the triangle swatch is replaced by an outline swatch
+    assert "timeline-legend__conflict" not in tpl
+    assert "timeline-legend__swatch--conflict" in tpl
+    assert "mismo recurso" in tpl

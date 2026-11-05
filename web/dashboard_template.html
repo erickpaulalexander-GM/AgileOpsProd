@@ -121,8 +121,8 @@
           <span><strong>Derivado</strong> — Borde discontinuo = pase derivado</span>
         </span>
         <span class="timeline-legend__item">
-          <span class="timeline-legend__conflict" aria-hidden="true">⚠</span>
-          <span><strong>Conflicto</strong> — Mismo responsable, horarios solapados</span>
+          <span class="timeline-legend__swatch timeline-legend__swatch--conflict" aria-hidden="true"></span>
+          <span><strong>Conflicto</strong> — Contorno naranja en ambas barras: mismo recurso, solape de implementación</span>
         </span>
       </span>
     </section>
@@ -149,11 +149,9 @@
         <div class="timeline__header" id="timeline-header"></div>
         <!-- Capa 2: Grid de 30 min -->
         <div class="timeline__grid" id="timeline-grid"></div>
-        <!-- Capa 3: Barras -->
+        <!-- Capa 3: Barras (los conflictos se marcan con contorno en la propia barra) -->
         <div class="timeline__bars" id="timeline-bars"></div>
-        <!-- Capa 4: Indicadores (conflictos) -->
-        <div class="timeline__indicators" id="timeline-indicators"></div>
-        <!-- Capa 5: Selección (resaltado KPI) -->
+        <!-- Capa 4: Selección (resaltado KPI) -->
         <div class="timeline__selection" id="timeline-selection"></div>
       </div>
       <!-- Zero-result state (ADR-011): a group with no bars in the current

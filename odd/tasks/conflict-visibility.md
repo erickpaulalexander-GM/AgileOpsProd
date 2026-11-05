@@ -12,7 +12,8 @@ Quote-verbatim user language; the rest is derived acceptance from this same chat
 - S1 (user): "ok, probemos si no hacemos rollback" — authorize the staged implementation of conflict-visibility improvements 1+2+3 as proposed: (2) drawer shows the pair, (3) visible marking of both bars of the pair, (1) conflict list + KPI with tap/click → focus + flash.
 - S2 (chat decision): The conflict pairing keeps its meaning: only `implementacion` × `implementacion` bars of the same responsable form a conflict pair (deridados excluded, as `_detectConflicts` does today).
 - S3 (chat decision): Marking must be passive (visible without interaction) and must NOT rely on hover/title for understanding (touch has no title tooltips).
-- S4 (tech): Computing pairs on FULL geometry (start..start+duration), not clipped-to-viewport geometry; triangle placement keeps today's viewport-clip behavior but must source pairs from the same single computation (one source of truth).
+- S4 (tech, revised 2026-11-05 by L8): pairs are computed on FULL geometry (start..start+duration), not clipped-to-viewport geometry, as the single source of truth. The triangular conflict indicator is REMOVED: the pair is signalled by the passive outline on both bars, the conflict list and the drawer (the triangle drew over the ticket chip and added no information the list did not carry).
+- S10 (user, L8): the timeline legend must explain the new signal (outline) instead of the removed triangle.
 - S5 (tech): Marking uses `outline` (not `border`) so geometry and the derivado dashed border stay intact (flash-onfocus pattern already uses outline).
 - S6 (tech): Drawer enrichment through a timeline public API (`Timeline.conflictsFor`) — drawer must not re-implement overlap math; clock labels derive from windowStart + minutes.
 - S7 (tech): List items must bring the pair's both bars into view: viewport focus (recenter `_viewOffsetMin` on the overlap) + flash on both bars for desktop parity too.
@@ -25,6 +26,7 @@ Quote-verbatim user language; the rest is derived acceptance from this same chat
 - T2 (S6,S8,S9) route: inline — `Timeline.conflictsFor` + drawer lines. ✅ commit: db9766d (source test for the drawer call + `Solapa con`).
 - T3 (S7) route: inline — KPI card count + conflict list section + focus/flash from list. ✅ commit: 3878ce7 (probe: conflictList ordering/fields, focus recenter 240, clamp, invalid index tolerant; wiring test for template+dashboard).
 - T4 route: inline — docs: `web/components/timeline/timeline.md` updated. ✅ commit: 3878ce7 (semantics + new APIs).
+- T5 (S4,S10) route: inline — remove the triangle indicator (JS render layer, CSS layer + triangle styles, template layer div) and update the legend to the outline swatch. ✅ commit: deliver-3 (probes updated: indicators stay empty; legend/CSS/JS source probes).
 
 ## Verification
 
@@ -41,3 +43,4 @@ Quote-verbatim user language; the rest is derived acceptance from this same chat
 - L5 (2026-11-05): Probe fixture bug caught by its own assertion: initial B1/B2 bars were back-to-back (overlap empty); assertions must be derived from the geometry, not from intent.
 - L6 (2026-11-05): focusConflict clamp derived: offset = clamp(midpair − 120, 0, windowMinutes − 240). With window 10:00–18:00 the off-view pair recentres to 13:30; triangles re-render under the active viewport only.
 - L7 (2026-11-05, delivery): both work-unit commits kept independent (db9766d marking+drawer; 3878ce7 list+focus) so a rollback only needs `git revert 3878ce7` (list) or both (full feature). KPI card value and count live on `kpi-conflictos` / `conflicts-count`.
+- L8 (2026-11-05, user, verbatim): "el triangulo naranja ya no seria necesario entonces?" → answered YES (redundant after outline+list+drawer; it only collided with the ticket chip). User (verbatim): "si y hay q editar donde sale la leyenda del timeline". → deliver-3: triangle layer removed (JS/CSS/template), legend switched to `timeline-legend__swatch--conflict` ("Contorno naranja en ambas barras: mismo recurso, solape de implementación").
