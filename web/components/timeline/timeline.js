@@ -150,6 +150,11 @@ window.Timeline = (function () {
   var _cellPx = CELL_PX;      // px per 30-min cell; stretched to fill the container (_fitScale)
   var _resizeBound = false;   // window resize listener registered once
   var _resizeTimer = null;
+  /* Conflict pairs (feature conflict-visibility): full-geometry overlap in
+     window minutes, computed ONCE per contract. `_conflictsByBar` indexes the
+     same pairs per bar _idx so marking and the drawer re-read this state. */
+  var _conflictPairs = [];    // [{a, b, start, end}] — window-relative minutes
+  var _conflictsByBar = {};   // bar._idx → [{ a, b, start, end }, …] sorted by start
 
   /* =========================================================
      INIT — receives Data Contract v1
@@ -163,6 +168,7 @@ window.Timeline = (function () {
     _viewOffsetMin = _computeViewOffset();
     _visibleBarCount = 0;
     _buildAllBars();
+    _computeConflictPairs();
     render();
   }
 
@@ -278,8 +284,78 @@ window.Timeline = (function () {
   }
 
   /* =========================================================
-     BUILD flat bar index (for lookup)
+     CONFLICT PAIRS (feature conflict-visibility)
+     ---------------------------------------------------------
+     ONE computation per contract, on FULL geometry: two
+     implementación passes of the same responsable overlap → one
+     pair, even when the overlap falls outside the 4h viewport
+     (the triangle still only marks the part that is drawn, but a
+     real conflict never hides from marking or the drawer).
+     Derivados never join a pair — same rule _detectConflicts held.
      ========================================================= */
+  function _computeConflictPairs() {
+    _conflictPairs = [];
+    _conflictsByBar = {};
+    var byResp = {};
+    _allBars.forEach(function (b) {
+      if (b.type !== 'implementacion') return;
+      var k = _laneKey(b.responsable);
+      var arr = byResp[k];
+      if (!arr) { arr = []; byResp[k] = arr; }
+      arr.push(b._idx);
+    });
+    Object.keys(byResp).forEach(function (k) {
+      var arr = byResp[k];
+      for (var i = 0; i < arr.length; i++) {
+        for (var j = i + 1; j < arr.length; j++) {
+          var a = _allBars[arr[i]];
+          var b = _allBars[arr[j]];
+          var start = Math.max(a.start, b.start);
+          var end = Math.min(a.start + a.duration, b.start + b.duration);
+          if (start >= end) continue;
+          _conflictPairs.push({ a: a._idx, b: b._idx, start: start, end: end });
+        }
+      }
+    });
+    _conflictPairs.forEach(function (p) {
+      if (!_conflictsByBar[p.a]) _conflictsByBar[p.a] = [];
+      if (!_conflictsByBar[p.b]) _conflictsByBar[p.b] = [];
+      // A bar may sit in several pairs (cascade); identity preserves order.
+      if (_conflictsByBar[p.a].indexOf(p) === -1) _conflictsByBar[p.a].push(p);
+      if (_conflictsByBar[p.b].indexOf(p) === -1) _conflictsByBar[p.b].push(p);
+    });
+    Object.keys(_conflictsByBar).forEach(function (idx) {
+      _conflictsByBar[idx].sort(function (x, y) { return x.start - y.start; });
+    });
+  }
+
+  /** Drawer API: the partner(s) of a bar, with clock labels derived from
+   *  windowStart. Matches the bar by ticket+type+start, so duplicate tickets
+   *  (impl + derivado) pick their own pair set. */
+  function _conflictsFor(bar) {
+    if (!bar) return [];
+    var self = null;
+    for (var i = 0; i < _allBars.length; i++) {
+      var b = _allBars[i];
+      if (b.ticket === bar.ticket && b.type === bar.type && b.start === bar.start) {
+        self = b;
+        break;
+      }
+    }
+    var list = (self && _conflictsByBar[self._idx]) || [];
+    return list.map(function (p) {
+      var otherIdx = (p.a === self._idx) ? p.b : p.a;
+      return {
+        ticket: _allBars[otherIdx].ticket,
+        start: _offClock(p.start),
+        end: _offClock(p.end),
+      };
+    });
+  }
+
+  /* =========================================================
+      BUILD flat bar index (for lookup)
+      ========================================================= */
   function _buildAllBars() {
     _allBars = [];
     if (!_contract || !_contract.timeline) return;
@@ -466,7 +542,9 @@ window.Timeline = (function () {
             if (_activeFilter && bar.status !== _activeFilter) {
               classes.push('timeline__bar--dimmed');
             }
-            if (bar._hasConflict) {
+            // Passive conflict flag (feature conflict-visibility): full-geometry
+            // pairs computed once per contract, read straight from the index.
+            if (_conflictsByBar[bar._idx]) {
               classes.push('timeline__bar--conflict');
             }
 
@@ -633,29 +711,37 @@ window.Timeline = (function () {
     var el = document.getElementById('timeline-indicators');
     if (!el) return;
 
-    _allBars.forEach(function (b) { b._hasConflict = false; });
-
     var off = _viewOffsetMin;
     var html = '';
 
-    // Same lane list as _renderBars — one list, two consumers.
+    // Same lane list as _renderBars — one list, two consumers. Pairs come from
+    // the full-geometry computation; each row draws only the pairs whose bars
+    // are both visible and whose overlap has a drawn part left (so a conflict
+    // fully outside the 4h viewport never draws a triangle, but its bars keep
+    // their marking).
     _groupLanes(_allBars).forEach(function (group) {
       var bars = _clipToView(group.bars, off);
       if (bars.length === 0) return;
-
-      var conflicts = _detectConflicts(bars);
-      if (!conflicts.length) return;
 
       var metrics = _rowMetrics[_laneKey(group.responsable)]
         || { top: 0, height: 44 };
       var top = metrics.top + (metrics.height / 2) - 5;
 
-      conflicts.forEach(function (conflict) {
-        // Mark by object reference: duplicate tickets share the ticket
-        // string, so a ticket-keyed lookup would flag the wrong bar.
-        conflict.bars.forEach(function (bar) { bar._hasConflict = true; });
+      var visible = {};
+      bars.forEach(function (b) { visible[b._idx] = b; });
 
-        var midMin = (conflict.start + conflict.end) / 2;
+      _conflictPairs.forEach(function (p) {
+        var x = visible[p.a];
+        var y = visible[p.b];
+        if (!x || !y) return;
+
+        // Overlap actually drawn in the viewport: the triangle row is aligned
+        // to the row's vertical center, so it points the lane, not a ticket.
+        var start = Math.max(x._visStart, y._visStart);
+        var end = Math.min(x._visEnd, y._visEnd);
+        if (start >= end) return;
+
+        var midMin = (start + end) / 2;
         var left = _labelWidth() + _minutesToPx(midMin);
 
         html += '<div class="timeline__conflict"'
@@ -687,35 +773,9 @@ window.Timeline = (function () {
   }
 
   /* =========================================================
-     HELPERS — conflict detection (ADR-004 minutes)
-     ========================================================= */
-  function _isImplementacion(bar) {
-    return bar.type === 'implementacion';
-  }
-
-  function _barsOverlap(a, b) {
-    // Visible-range geometry: an overlap is only real where both bars are
-    // actually drawn inside the 4h viewport.
-    return a._visStart < b._visEnd && b._visStart < a._visEnd;
-  }
-
-  function _detectConflicts(bars) {
-    var implBars = bars.filter(_isImplementacion);
-    var conflicts = [];
-    for (var i = 0; i < implBars.length; i++) {
-      for (var j = i + 1; j < implBars.length; j++) {
-        if (_barsOverlap(implBars[i], implBars[j])) {
-          conflicts.push({
-            bars: [implBars[i], implBars[j]],
-            barTickets: [implBars[i].ticket, implBars[j].ticket],
-            start: Math.max(implBars[i]._visStart, implBars[j]._visStart),
-            end: Math.min(implBars[i]._visEnd, implBars[j]._visEnd),
-          });
-        }
-      }
-    }
-    return conflicts;
-  }
+      HELPERS — conflict detection moved to _computeConflictPairs
+      (full geometry, computed once per contract)
+      ========================================================= */
 
   function _groupOverlaps(bars) {
     if (!bars || bars.length === 0) return [];
@@ -858,6 +918,9 @@ window.Timeline = (function () {
     // grid draws, instead of re-deriving the run-clock offset.
     viewWindow: _viewWindow,
     clockLabel: _clockLabel,
+    // Drawer API (feature conflict-visibility): the partners of a bar with the
+    // overlap window as clock labels. The drawer must not re-derive overlaps.
+    conflictsFor: _conflictsFor,
     // Bars the last render actually drew. The contract window is 8h wide and
     // the component only draws 4h, so the contract bar count would overstate
     // what is on screen.

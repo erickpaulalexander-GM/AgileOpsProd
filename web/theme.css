@@ -807,6 +807,23 @@ body {
   font-weight: 500;
 }
 
+/* Conflict lines (feature conflict-visibility): the partner list under the
+   bar detail. Same conflict colour as the timeline triangle. */
+.drawer__conflicts {
+  margin: 12px 0 0 0;
+  padding: 8px 10px 8px 12px;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.8;
+  border-left: 3px solid var(--color-conflict);
+  background: color-mix(in srgb, var(--color-conflict) 8%, transparent);
+  border-radius: 0 6px 6px 0;
+}
+
+.drawer__conflicts strong {
+  font-weight: 600;
+}
+
 /* KPI card active state (when filtering) */
 .kpi-card--active {
   border-color: var(--color-success);

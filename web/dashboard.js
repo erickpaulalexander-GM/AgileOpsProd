@@ -668,6 +668,21 @@
       + '<dt>Fin</dt><dd>' + endTime + '</dd>'
       + '</dl>';
 
+    // Conflict partners (feature conflict-visibility): the timeline owns the
+    // overlap math; the drawer just prints it. A tap on a conflict bar explains
+    // the pair without needing hover (touch has no title tooltips).
+    var conflicts = (window.Timeline && typeof window.Timeline.conflictsFor === 'function')
+      ? window.Timeline.conflictsFor(barData)
+      : [];
+    if (conflicts.length) {
+      body.innerHTML += '<ul class="drawer__conflicts">'
+        + conflicts.map(function (c) {
+          return '<li><span aria-hidden="true">\u26a0</span> Solapa con <strong>'
+            + _esc(c.ticket) + '</strong> (' + _esc(c.start) + '\u2013' + _esc(c.end) + ')</li>';
+        }).join('')
+        + '</ul>';
+    }
+
     drawer.setAttribute('aria-hidden', 'false');
     overlay.classList.add('active');
   }

@@ -383,9 +383,14 @@
   pointer-events: none;
 }
 
-/* ---- Conflict: boost z-index so triangle shows above stacked bars ---- */
+/* ---- Conflict: boost z-index so triangle shows above stacked bars, and a
+   passive outline on BOTH bars of the pair. Outline (not border/buffer) so
+   geometry and the derivado dashed frame are never touched; same channel the
+   KPI flash uses later in this file, which outranks it while flashing. ---- */
 .timeline__bar--conflict {
   z-index: 2;
+  outline: 2px solid var(--color-conflict);
+  outline-offset: -1px;
 }
 
 /* =============================================  indicators  */
