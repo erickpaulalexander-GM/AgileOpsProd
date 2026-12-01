@@ -30,9 +30,11 @@ Quote-verbatim user language; the rest is derived acceptance from this same chat
 
 ## Verification
 
-- `python -m pytest tests/ -q` → 225 passed (66 with conflict-visibility probes; Node v24.19.0).
+- `python -m pytest tests/ -q` → 226 passed (66 with conflict-visibility probes; Node v24.19.0) — 225 en la entrega + 1 tras el fix de lint `6a91e56`.
+- `python -m ruff check .` → `All checks passed!` (el E401 de `tests/test_table_pipeline.py` ya estaba en `origin/main`; autofix en `6a91e56`).
 - `python run.py` regenerated `workspace/output/dashboard.html` with the new wiring inline (visual smoke by user's trial run pending).
 - Record the route per task: all inline (Write trigger (a/b) never fired: disjoint small units, parent context nominal).
+- RDD assess (`--base-ref origin/main --committed-only`): `risk=medium`, `review_due=false` (`under_budget`) → sin review; boundary pendiente hasta un commit high-risk o petición explícita.
 
 ## Log
 
@@ -44,3 +46,4 @@ Quote-verbatim user language; the rest is derived acceptance from this same chat
 - L6 (2026-11-05): focusConflict clamp derived: offset = clamp(midpair − 120, 0, windowMinutes − 240). With window 10:00–18:00 the off-view pair recentres to 13:30; triangles re-render under the active viewport only.
 - L7 (2026-11-05, delivery): both work-unit commits kept independent (db9766d marking+drawer; 3878ce7 list+focus) so a rollback only needs `git revert 3878ce7` (list) or both (full feature). KPI card value and count live on `kpi-conflictos` / `conflicts-count`.
 - L8 (2026-11-05, user, verbatim): "el triangulo naranja ya no seria necesario entonces?" → answered YES (redundant after outline+list+drawer; it only collided with the ticket chip). User (verbatim): "si y hay q editar donde sale la leyenda del timeline". → deliver-3: triangle layer removed (JS/CSS/template), legend switched to `timeline-legend__swatch--conflict` ("Contorno naranja en ambas barras: mismo recurso, solape de implementación").
+- L9 (2026-12-01, user, verbatim): "verifica que esta versión este lista para clonar . push" (contexto: la copia del cliente estaba desfasada). Evidencia: `pytest` 226 passed, `ruff check .` limpio tras `6a91e56` (E401 preexistente en `origin/main`, autofix), RDD assess medium/`under_budget`. Push de `feat/conflict-visibility` a `origin`; ante la pregunta de entrega el usuario eligió **"Merge a main y push"** → fast-forward `main` `036d7aa`→`6a91e56` y push de `main` (el cliente lo recibe con `git pull`).
