@@ -465,6 +465,8 @@
       openActionDrawer('Ratificaciones por vencer', A.ratificationsSoon, 'ratificationsSoon');
     } else if (key === 'en-curso') {
       openActionDrawer('Ratificaciones vencidas', A.ratificationsExpired, 'ratificationsExpired');
+    } else if (key === 'conflictos') {
+      toggleConflictsSection();
     }
   }
 
@@ -483,6 +485,101 @@
       bars.forEach(function (b) { b.classList.remove('timeline__bar--flash'); });
       _flashTimer = null;
     }, 1000);
+  }
+
+  /* =========================================================
+      CONFLICTS SECTION (feature conflict-visibility)
+      ---------------------------------------------------------
+      One row per Implementación-vs-Implementación overlap of the
+      active group. The timeline owns the overlap math; here we only
+      render rows, recenter the viewport on a pair (focusConflict)
+      and flash its two bars. Touch-friendly: no hover dependence.
+      ========================================================= */
+  var _conflictsOpen = false;
+  var _conflictListBound = false;
+  var _conflictFlashTimer = null;
+
+  function _renderConflictsSection() {
+    var section = document.getElementById('conflicts-section');
+    var listEl = document.getElementById('conflicts-list');
+    var countEl = document.getElementById('conflicts-count');
+    var kpiEl = document.getElementById('kpi-conflictos');
+    if (!section || !listEl || !countEl || !kpiEl) return;
+
+    var pairs = (window.Timeline && typeof window.Timeline.conflictList === 'function')
+      ? window.Timeline.conflictList()
+      : [];
+
+    countEl.textContent = pairs.length;
+    kpiEl.textContent = pairs.length;
+
+    listEl.innerHTML = pairs.map(function (p) {
+      return '<li class="conflicts-list__item">'
+        + '<button type="button" class="conflicts-list__button" data-pair="' + p.i + '">'
+        + '<strong>' + _esc(p.responsable) + '</strong>'
+        + '<span class="conflicts-list__pair">' + _esc(p.ticketA) + ' × ' + _esc(p.ticketB) + '</span>'
+        + '<span class="conflicts-list__hours">' + _esc(p.start) + '\u2013' + _esc(p.end) + '</span>'
+        + '</button></li>';
+    }).join('');
+
+    section.hidden = pairs.length === 0 || !_conflictsOpen;
+  }
+
+  function toggleConflictsSection() {
+    _conflictsOpen = !_conflictsOpen;
+    var section = document.getElementById('conflicts-section');
+    var countEl = document.getElementById('conflicts-count');
+    var card = document.querySelector('.kpi-card[data-kpi="conflictos"]');
+    if (card) card.classList.toggle('kpi-card--active', _conflictsOpen);
+    if (!section || !countEl) return;
+
+    var count = parseInt(countEl.textContent, 10) || 0;
+    section.hidden = !_conflictsOpen || count === 0;
+    if (!section.hidden && section.scrollIntoView) {
+      try { section.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      catch (e) { section.scrollIntoView(); }
+    }
+  }
+
+  /** Click a row → recentre the 4h viewport on the overlap, refresh the group
+   *  indicator (the bar count changed) and flash both bars of the pair. */
+  function _onConflictRowClick(e) {
+    var btn = e.target && e.target.closest ? e.target.closest('[data-pair]') : null;
+    if (!btn) return;
+    var result = (window.Timeline && typeof window.Timeline.focusConflict === 'function')
+      ? window.Timeline.focusConflict(parseInt(btn.dataset.pair, 10))
+      : null;
+    if (!result) return;
+
+    var timelineSection = document.getElementById('timeline-section')
+      || document.getElementById('timeline');
+    if (timelineSection && timelineSection.scrollIntoView) {
+      try { timelineSection.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      catch (err) { timelineSection.scrollIntoView(); }
+    }
+    if (_currentView) _renderGroupIndicator(_currentView);
+
+    var nodes = [];
+    var na = document.querySelector('[data-idx="' + result.idxA + '"]');
+    var nb = document.querySelector('[data-idx="' + result.idxB + '"]');
+    if (na) nodes.push(na);
+    if (nb) nodes.push(nb);
+    if (!nodes.length) return;
+    nodes.forEach(function (b) { b.classList.add('timeline__bar--flash'); });
+    if (_conflictFlashTimer) window.clearTimeout(_conflictFlashTimer);
+    _conflictFlashTimer = window.setTimeout(function () {
+      nodes.forEach(function (b) { b.classList.remove('timeline__bar--flash'); });
+      _conflictFlashTimer = null;
+    }, 1200);
+  }
+
+  /** Delegation, bound once: the list is re-rendered per group. */
+  function _wireConflictList() {
+    if (_conflictListBound) return;
+    var listEl = document.getElementById('conflicts-list');
+    if (!listEl || typeof listEl.addEventListener !== 'function') return;
+    listEl.addEventListener('click', _onConflictRowClick);
+    _conflictListBound = true;
   }
 
   /* =========================================================
@@ -667,6 +764,21 @@
       + '<dt>Inicio</dt><dd>' + startTime + '</dd>'
       + '<dt>Fin</dt><dd>' + endTime + '</dd>'
       + '</dl>';
+
+    // Conflict partners (feature conflict-visibility): the timeline owns the
+    // overlap math; the drawer just prints it. A tap on a conflict bar explains
+    // the pair without needing hover (touch has no title tooltips).
+    var conflicts = (window.Timeline && typeof window.Timeline.conflictsFor === 'function')
+      ? window.Timeline.conflictsFor(barData)
+      : [];
+    if (conflicts.length) {
+      body.innerHTML += '<ul class="drawer__conflicts">'
+        + conflicts.map(function (c) {
+          return '<li><span aria-hidden="true">\u26a0</span> Solapa con <strong>'
+            + _esc(c.ticket) + '</strong> (' + _esc(c.start) + '\u2013' + _esc(c.end) + ')</li>';
+        }).join('')
+        + '</ul>';
+    }
 
     drawer.setAttribute('aria-hidden', 'false');
     overlay.classList.add('active');
@@ -906,6 +1018,10 @@
       window.clearTimeout(_flashTimer);
       _flashTimer = null;
     }
+    if (_conflictFlashTimer) {
+      window.clearTimeout(_conflictFlashTimer);
+      _conflictFlashTimer = null;
+    }
     document.querySelectorAll('.timeline__bar--flash').forEach(function (b) {
       b.classList.remove('timeline__bar--flash');
     });
@@ -935,6 +1051,11 @@
 
     _renderTimelineEmptyState(view);
     _resetTimelineScroll();
+
+    // CONFLICTS (feature conflict-visibility): read AFTER Timeline.init so the
+    // pairs belong to the active group's contract slice.
+    _wireConflictList();
+    _renderConflictsSection();
 
     renderTable(view.table, group);
     _buildTableIndex(view.table);

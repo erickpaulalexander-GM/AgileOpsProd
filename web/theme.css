@@ -81,7 +81,7 @@
   --tl-chip-accent-agileops-prod: #64748B;
 
   /* Layout */
-  --content-max-width: 1600px;
+  --content-max-width: 100%;
   --content-padding: 16px;
   --section-gap: 16px;
   --card-radius: 10px;
@@ -445,6 +445,90 @@ body {
   margin-right: 4px;
 }
 
+/* ----------------------------------------------  conflicts section  */
+/* Feature conflict-visibility: one tap/click row per overlapping pair. Same
+   card language as the legend and the timeline section; the conflict colour
+   ties it to the timeline triangles. */
+.conflicts-section {
+  background: var(--bg-surface);
+  border: 1px solid var(--color-conflict);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 8px;
+}
+
+.conflicts-section[hidden] { display: none; }
+
+.conflicts-section__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.conflicts-section__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.conflicts-section__warn { color: var(--color-conflict); }
+
+.conflicts-section__count {
+  flex: 0 0 auto;
+  padding: 2px 10px;
+  border: 1px solid var(--color-conflict);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-conflict);
+}
+
+.conflicts-list {
+  list-style: none;
+  margin: 0;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.conflicts-list__button {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-surface);
+  color: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.conflicts-list__button:hover {
+  background: color-mix(in srgb, var(--color-conflict) 10%, var(--bg-surface));
+  border-color: var(--color-conflict);
+}
+
+.conflicts-list__strong,
+.conflicts-list__button strong { font-weight: 600; }
+
+.conflicts-list__pair { color: var(--text-primary); }
+
+.conflicts-list__hours {
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ----------------------------------------------  kpi cards  */
 /* Legend: centered rows; groups (Pool | Estados | Señales) wrap as whole
    units. The container column gap (26px) is wider than the inner group gap
@@ -554,10 +638,13 @@ body {
   border: 1px solid var(--border-color);
 }
 
-.timeline-legend__conflict {
-  color: var(--color-conflict);
-  font-size: 13px;
-  line-height: 1;
+/* Conflict swatch (feature conflict-visibility): mirrors the bar marking —
+   a swatch carrying the same outline the pair bars get on the timeline. */
+.timeline-legend__swatch--conflict {
+  background: var(--tl-coordinado-bg);
+  border: 1px solid var(--tl-coordinado-border);
+  outline: 2px solid var(--color-conflict);
+  outline-offset: 1px;
 }
 
 .timeline-legend__swatch--free {
@@ -805,6 +892,23 @@ body {
 .drawer__detail dd {
   margin: 0 0 0 0;
   font-weight: 500;
+}
+
+/* Conflict lines (feature conflict-visibility): the partner list under the
+   bar detail. Same conflict colour as the timeline triangle. */
+.drawer__conflicts {
+  margin: 12px 0 0 0;
+  padding: 8px 10px 8px 12px;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.8;
+  border-left: 3px solid var(--color-conflict);
+  background: color-mix(in srgb, var(--color-conflict) 8%, transparent);
+  border-radius: 0 6px 6px 0;
+}
+
+.drawer__conflicts strong {
+  font-weight: 600;
 }
 
 /* KPI card active state (when filtering) */

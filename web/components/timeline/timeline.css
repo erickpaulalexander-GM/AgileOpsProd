@@ -6,8 +6,7 @@
     1. __header       — hour labels aligned to the clock
     2. __grid         — 30-min column lines
     3. __bars         — operation bars in ONE flat global list
-    4. __indicators   — conflict triangles
-    5. __selection    — KPI-driven highlight overlay
+    4. __selection    — KPI-driven highlight overlay
 
   Owner: TIMELINE_SPEC.md
   Viewport: 4h = 8 half-hour cells. The contract window stays 8h wide and the
@@ -21,12 +20,14 @@
   Phase 2 changes:
     - Removed "now" line (static snapshot, not live tracking)
     - Added __bar--dimmed for KPI filtering
-    - Added __bar--conflict for z-index boost on conflicting bars
+    - Added __bar--conflict: passive outline on both bars of a conflict pair
+      (feature conflict-visibility; the old triangle indicator was removed with
+      that feature — no __indicators layer anymore)
     - Overlap stacking handled by JS (timeline.js)
 
-  Global view:
-    - No pool sections: rows are a flat list grouped by (pool, responsable)
-    - Rows are ordered by first start; the pool only keeps homonyms apart
+ Global view:
+   - No pool sections: rows are a flat list grouped by responsable
+   - Rows are ordered by first start; the pool identity rides on each bar chip
 */
 
 /* =============================================  container  */
@@ -43,7 +44,6 @@
 /* =============================================  layer base  */
 .timeline__header,
 .timeline__grid,
-.timeline__indicators,
 .timeline__selection {
   position: absolute;
   top: 0;
@@ -55,7 +55,6 @@
 .timeline__header     { z-index: 1; }
 .timeline__grid       { z-index: 2; }
 .timeline__bars       { z-index: 3; }
-.timeline__indicators { z-index: 4; }
 .timeline__selection  { z-index: 5; }
 
 /* =============================================  header  */
@@ -207,12 +206,40 @@
   border-bottom: 1px solid var(--text-muted);
 }
 
+/* Row identification (user request: "no se diferencian las filas"): the
+   passes of one person must read as ONE band, and a bar must be traceable
+   to its lane without counting rows.
+   1. Zebra: the even lane gets a clearly visible translucent slate tint —
+      darker than the old 0.07 alphas, which vanished against the surface —
+      with its own dark-theme value. The sticky label alternates too.
+   2. Row highlight: hovering (or keyboard-focus) a bar lights the WHOLE row
+      via :has() — the instant answer to "whose bar is this?". Chromium 105+,
+      Firefox 121+; browsers without :has() simply don't get the highlight. */
 .timeline__row:nth-child(even) .timeline__row-lane {
-  background: rgba(148, 163, 184, 0.07);
+  background: rgba(100, 116, 139, 0.14);
 }
 
 .timeline__row:nth-child(even) .timeline__row-label {
   background: var(--bg-surface-alt);
+}
+
+[data-theme="dark"] .timeline__row:nth-child(even) .timeline__row-lane {
+  background: rgba(148, 163, 184, 0.12);
+}
+
+.timeline__row:has(.timeline__bar:hover) .timeline__row-lane,
+.timeline__row:has(.timeline__bar:focus-visible) .timeline__row-lane {
+  background: rgba(71, 85, 105, 0.22);
+}
+
+.timeline__row:has(.timeline__bar:hover) .timeline__row-label,
+.timeline__row:has(.timeline__bar:focus-visible) .timeline__row-label {
+  background: var(--bg-hover);
+}
+
+[data-theme="dark"] .timeline__row:has(.timeline__bar:hover) .timeline__row-lane,
+[data-theme="dark"] .timeline__row:has(.timeline__bar:focus-visible) .timeline__row-lane {
+  background: rgba(148, 163, 184, 0.20);
 }
 
 /* Divider between stacked sub-lanes of ONE resource (simultaneous passes) */
@@ -235,26 +262,28 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  /* T19b: slate-100 de fondo — el slate-50 anterior se perdia contra el lane.
-     Sigue mas tenue que cualquier barra. */
-  background-color: #F1F5F9;
+  /* T19b v2: stronger contrast. The old slates were barely distinguishable
+     from available cells on light surfaces. Now: darker gray base + denser,
+     more opaque hatch — still lighter than every bar fill and void of color
+     so it does not impersonate a status. */
+  background-color: #E2E8F0;
   background-image: repeating-linear-gradient(
     135deg,
-    rgba(100, 116, 139, 0.06) 0px,
-    rgba(100, 116, 139, 0.06) 2px,
-    transparent 2px,
-    transparent 8px
+    rgba(71, 85, 105, 0.30) 0px,
+    rgba(71, 85, 105, 0.30) 3px,
+    transparent 3px,
+    transparent 10px
   );
 }
 
 [data-theme="dark"] .timeline__offshift {
-  background-color: rgba(100, 116, 139, 0.14);
+  background-color: rgba(100, 116, 139, 0.30);
   background-image: repeating-linear-gradient(
     135deg,
-    rgba(148, 163, 184, 0.05) 0px,
-    rgba(148, 163, 184, 0.05) 2px,
-    transparent 2px,
-    transparent 8px
+    rgba(148, 163, 184, 0.16) 0px,
+    rgba(148, 163, 184, 0.16) 3px,
+    transparent 3px,
+    transparent 10px
   );
 }
 
@@ -264,12 +293,16 @@
   left: 50%;
   transform: translate(-50%, -50%);
   font-size: 10px;
-  font-weight: 600;
-  color: var(--text-muted);
+  font-weight: 700;
+  color: #475569;
   white-space: nowrap;
   text-align: center;
   line-height: 1.4;
   pointer-events: none;
+}
+
+[data-theme="dark"] .timeline__offshift-label {
+  color: #CBD5E1;
 }
 
 /* Individual bar */
@@ -349,38 +382,14 @@
   pointer-events: none;
 }
 
-/* ---- Conflict: boost z-index so triangle shows above stacked bars ---- */
+/* ---- Conflict: boost z-index so triangle shows above stacked bars, and a
+   passive outline on BOTH bars of the pair. Outline (not border/buffer) so
+   geometry and the derivado dashed frame are never touched; same channel the
+   KPI flash uses later in this file, which outranks it while flashing. ---- */
 .timeline__bar--conflict {
   z-index: 2;
-}
-
-/* =============================================  indicators  */
-.timeline__indicators {
-  /* triangles carry an explicit top (row-aligned) — no padding needed */
-  padding-top: 0;
-  min-width: calc(var(--timeline-label-width) + var(--timeline-grid-30min) * 8);
-  pointer-events: none;
-}
-
-/* Conflict triangle — orange, points down */
-.timeline__conflict {
-  position: absolute;
-  width: 0;
-  height: 0;
-  border-left: 8px solid transparent;
-  border-right: 8px solid transparent;
-  border-top: 10px solid var(--color-conflict);
-  z-index: 5;
-  pointer-events: auto;
-  cursor: help;
-}
-
-.timeline__conflict::after {
-  content: '⚠';
-  position: absolute;
-  top: -14px;
-  left: -6px;
-  font-size: 12px;
+  outline: 2px solid var(--color-conflict);
+  outline-offset: -1px;
 }
 
 /* =============================================  selection  */
